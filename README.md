@@ -29,6 +29,28 @@ securely through the API.
     alerts.
 -   **Payments and invoicing:** Maintain payment records and generate
     bills (planned for a later phase).
+### **Tech Stack – Inventory & Order Management API**
+
+| Layer             | Technology              | Purpose                               |
+| ----------------- | ----------------------- | ------------------------------------- |
+| Runtime           | Node.js                 | JavaScript runtime                    |
+| Backend Framework | Express.js              | Build REST APIs                       |
+| Language          | TypeScript              | Type safety                           |
+| Database          | PostgreSQL              | Store application data                |
+| ORM               | Prisma                  | Database queries and migrations       |
+| Authentication    | JWT                     | User authentication                   |
+| Password Hashing  | bcrypt                  | Secure password storage               |
+| Validation        | Zod                     | Validate API requests                 |
+| API Documentation | Swagger (OpenAPI)       | Interactive API testing               |
+| Testing           | Jest + Supertest        | API and integration testing           |
+| Logging           | Pino                    | Application logging                   |
+| Security          | Helmet + CORS           | HTTP security and cross-origin access |
+| Rate Limiting     | express-rate-limit      | Prevent API abuse                     |
+| Containerization  | Docker + Docker Compose | Consistent development environment    |
+| Version Control   | Git + GitHub            | Source control                        |
+| CI/CD             | GitHub Actions          | Automated testing                     |
+
+**Recommended approach:** Use TypeScript instead of plain JavaScript. You'll get better type safety, especially when handling multi-tenant access, authentication and database relationships.
 
 ## Data Model
 

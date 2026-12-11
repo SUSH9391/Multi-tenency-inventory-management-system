@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: 
+      dockerfile: Dockerfile
+    container_name: multitenancy-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    container_name: multitenancy-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: local_dev_password
+      POSTGRES_DB: multitenancy_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d multitenancy_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  volumes:
+    postgres_data:

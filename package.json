@@ -1,0 +1,21 @@
+{
+  "name": "multi-tenency-inventory-management-system",
+  "version": "1.0.0",
+  "description": "A centralized REST API that helps small businesses manage their\r products, stock levels, suppliers, purchase orders, customer orders, and\r payments.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SUSH9391/Multi-tenency-inventory-management-system.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/SUSH9391/Multi-tenency-inventory-management-system/issues"
+  },
+  "homepage": "https://github.com/SUSH9391/Multi-tenency-inventory-management-system#readme"
+}

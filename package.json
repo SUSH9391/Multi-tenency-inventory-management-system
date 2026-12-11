@@ -4,7 +4,10 @@
   "description": "A centralized REST API that helps small businesses manage their\r products, stock levels, suppliers, purchase orders, customer orders, and\r payments.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "contract:emit": "prisma contract emit",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
   },
   "repository": {
     "type": "git",
@@ -17,5 +20,36 @@
   "bugs": {
     "url": "https://github.com/SUSH9391/Multi-tenency-inventory-management-system/issues"
   },
-  "homepage": "https://github.com/SUSH9391/Multi-tenency-inventory-management-system#readme"
+  "homepage": "https://github.com/SUSH9391/Multi-tenency-inventory-management-system#readme",
+  "dependencies": {
+    "@prisma/orm-family-sql": "^8.0.0-rc.28",
+    "@prisma/orm-framework": "^8.0.0-rc.28",
+    "@prisma/orm-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@types/pg": "^8.23.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "temporal-polyfill": "^1.0.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
+    "prisma": "^8.0.0-rc.43",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
 }

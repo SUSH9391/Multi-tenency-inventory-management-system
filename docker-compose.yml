@@ -1,7 +1,7 @@
 services:
   api:
     build:
-      context: 
+      context: .
       dockerfile: Dockerfile
     container_name: multitenancy-api
     restart: unless-stopped
@@ -32,5 +32,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-  volumes:
-    postgres_data:
+
+volumes:
+  postgres_data:

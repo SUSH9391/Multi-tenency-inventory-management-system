@@ -9,7 +9,7 @@ export const config = {
     jetExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
     refreshTokenExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "30d",
     uploadsDir: process.env.UPLOADS_DIR || "uploads",
-    appDeepLinkBase: proces.env.APP_DEEP_LINK_BASE || "myapp://reset-password",
+    appDeepLinkBase: process.env.APP_DEEP_LINK_BASE || "myapp://reset-password",
     passwordResetTokenExpiresIn: process.env.PASSWORD_RESET_TOKEN_EXPIRES_IN || "1h",
     smtpHost: process.env.SMTP_HOST || "smtp.example.com",
     smtpPort: process.env.SMTP_PORT || 587,

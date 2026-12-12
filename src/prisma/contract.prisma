@@ -1,21 +1,358 @@
+
 // use prisma-8
 
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum MembershipRole {
+  @@type("pg/text@1")
+  SHOP_OWNER
+  MANAGER
+  EMPLOYEE
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
+enum PurchaseOrderStatus {
+  @@type("pg/text@1")
+  DRAFT
+  PLACED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum SalesOrderStatus {
+  @@type("pg/text@1")
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  @@type("pg/text@1")
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  @@type("pg/text@1")
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+}
+
+enum StockMovementType {
+  @@type("pg/text@1")
+  STOCK_IN
+  STOCK_OUT
+  ADJUSTMENT
+  RETURN
+}
+
+// ==========================================
+// SHOP & USER MANAGEMENT
+// ==========================================
+
+model Shop {
+  id        Uuid     @id @onCreate(uuid())
+  name      String
+  email     String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
   updatedAt temporal.UpdatedAt
+
+  memberships   ShopMembership[]
+  categories    Category[]
+  products      Product[]
+  inventories   Inventory[]
+  movements     StockMovement[]
+  stockMovementReferences StockMovementReference[]
+  suppliers     Supplier[]
+  purchaseOrders PurchaseOrder[]
+  salesOrders   SalesOrder[]
+  payments      Payment[]
+
+  @@map("shops")
+}
+
+model User {
+  id           Uuid     @id @onCreate(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    temporal.UpdatedAt
+
+  memberships ShopMembership[]
+
+  @@map("users")
+}
+
+model ShopMembership {
+  id       Uuid           @id @onCreate(uuid())
+  shopId   Uuid
+  userId   Uuid
+  role     MembershipRole @default(EMPLOYEE)
+  joinedAt DateTime       @default(now())
+
+  shop Shop @relation(fields: [shopId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+  stockMovements StockMovement[]
+  purchaseOrders PurchaseOrder[]
+  salesOrders SalesOrder[]
+
+  @@unique([shopId, userId])
+  @@map("shop_memberships")
+}
+
+// ==========================================
+// PRODUCT & INVENTORY MANAGEMENT
+// ==========================================
+
+model Category {
+  id          Uuid     @id @onCreate(uuid())
+  shopId      Uuid
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  shop     Shop      @relation(fields: [shopId], references: [id])
+  products Product[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, name])
+  @@map("categories")
+}
+
+model Product {
+  id                Uuid     @id @onCreate(uuid())
+  shopId            Uuid
+  categoryId        Uuid?
+  name              String
+  sku               String
+  description       String?
+  costPrice         Decimal
+  sellingPrice      Decimal
+  unit              String
+  lowStockThreshold Decimal  @default(10)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         temporal.UpdatedAt
+
+  shop              Shop                @relation(fields: [shopId], references: [id])
+  category          Category?           @relation(fields: [categoryId, shopId], references: [id, shopId])
+  inventories         Inventory?
+  stockMovements    StockMovement[]
+  purchaseOrderItems PurchaseOrderItem[]
+  salesOrderItems   SalesOrderItem[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, sku])
+  @@check(
+    expression: sql`"costPrice" >= 0 AND "sellingPrice" >= 0 AND "lowStockThreshold" >= 0`,
+    name: "products_valid_prices_and_threshold"
+  )
+  @@map("products")
+}
+
+model Inventory {
+  id                Uuid     @id @onCreate(uuid())
+  shopId            Uuid
+  productId         Uuid
+  quantityAvailable Decimal  @default(0)
+  quantityReserved  Decimal  @default(0)
+  updatedAt         temporal.UpdatedAt
+
+  shop    Shop    @relation(fields: [shopId], references: [id])
+  product Product @relation(fields: [productId, shopId], references: [id, shopId])
+
+  @@unique([productId, shopId])
+  @@check(
+    expression: sql`"quantityAvailable" >= 0 AND "quantityReserved" >= 0`,
+    name: "inventory_non_negative_quantities"
+  )
+  @@map("inventory")
+}
+
+model StockMovement {
+  id            Uuid              @id @onCreate(uuid())
+  shopId        Uuid
+  productId     Uuid
+  movementType  StockMovementType
+  quantity      Decimal
+  notes         String?
+  createdBy     Uuid
+  createdAt     DateTime          @default(now())
+
+  shop       Shop           @relation(fields: [shopId], references: [id])
+  product    Product        @relation(fields: [productId, shopId], references: [id, shopId])
+  membership ShopMembership @relation(fields: [shopId, createdBy], references: [shopId, userId])
+  reference  StockMovementReference?
+
+  @@unique([id, shopId])
+  @@index([shopId, productId, createdAt])
+  @@map("stock_movements")
+}
+
+model StockMovementReference {
+  stockMovementId Uuid @id
+  shopId          Uuid
+  purchaseOrderId Uuid?
+  salesOrderId    Uuid?
+
+  shop          Shop           @relation(fields: [shopId], references: [id])
+  stockMovement StockMovement  @relation(fields: [stockMovementId, shopId], references: [id, shopId])
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId, shopId], references: [id, shopId])
+  salesOrder    SalesOrder?    @relation(fields: [salesOrderId, shopId], references: [id, shopId])
+
+  @@unique([stockMovementId, shopId])
+  @@check(
+    expression: sql`("purchaseOrderId" IS NULL) <> ("salesOrderId" IS NULL)`,
+    name: "stock_movement_reference_exactly_one_order"
+  )
+  @@map("stock_movement_references")
+}
+
+// ==========================================
+// SUPPLIER & PURCHASE MANAGEMENT
+// ==========================================
+
+model Supplier {
+  id        Uuid     @id @onCreate(uuid())
+  shopId    Uuid
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+
+  shop          Shop           @relation(fields: [shopId], references: [id])
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([id, shopId])
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id               Uuid               @id @onCreate(uuid())
+  shopId           Uuid
+  supplierId       Uuid
+  orderNumber      String
+  status           PurchaseOrderStatus @default(DRAFT)
+  totalAmount      Decimal            @default(0)
+  orderedAt        DateTime?
+  expectedDelivery DateTime?
+  createdBy        Uuid
+  createdAt        DateTime           @default(now())
+
+  shop       Shop               @relation(fields: [shopId], references: [id])
+  supplier   Supplier           @relation(fields: [supplierId, shopId], references: [id, shopId])
+  membership ShopMembership     @relation(fields: [shopId, createdBy], references: [shopId, userId])
+  items      PurchaseOrderItem[]
+  payments   Payment[]
+  stockMovementReferences StockMovementReference[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, orderNumber])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               Uuid    @id @onCreate(uuid())
+  shopId           Uuid
+  purchaseOrderId  Uuid
+  productId        Uuid
+  quantityOrdered  Decimal
+  quantityReceived Decimal  @default(0)
+  unitCost         Decimal
+  subtotal         Decimal
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId, shopId], references: [id, shopId])
+  product       Product       @relation(fields: [productId, shopId], references: [id, shopId])
+
+  @@check(
+    expression: sql`"quantityOrdered" > 0 AND "quantityReceived" >= 0 AND "quantityReceived" <= "quantityOrdered" AND "unitCost" >= 0 AND "subtotal" >= 0`,
+    name: "purchase_order_items_valid_quantities_and_amounts"
+  )
+  @@map("purchase_order_items")
+}
+
+// ==========================================
+// SALES MANAGEMENT
+// ==========================================
+
+model SalesOrder {
+  id            Uuid            @id @onCreate(uuid())
+  shopId        Uuid
+  orderNumber   String
+  status        SalesOrderStatus @default(PENDING)
+  totalAmount   Decimal         @default(0)
+  paymentStatus PaymentStatus   @default(PENDING)
+  createdBy     Uuid
+  createdAt     DateTime        @default(now())
+
+  shop       Shop            @relation(fields: [shopId], references: [id])
+  membership ShopMembership  @relation(fields: [shopId, createdBy], references: [shopId, userId])
+  items      SalesOrderItem[]
+  payments   Payment[]
+  stockMovementReferences StockMovementReference[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, orderNumber])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id           Uuid    @id @onCreate(uuid())
+  shopId       Uuid
+  salesOrderId Uuid
+  productId    Uuid
+  quantity     Decimal
+  unitPrice    Decimal
+  subtotal     Decimal
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId, shopId], references: [id, shopId])
+  product    Product    @relation(fields: [productId, shopId], references: [id, shopId])
+
+  @@check(
+    expression: sql`"quantity" > 0 AND "unitPrice" >= 0 AND "subtotal" >= 0`,
+    name: "sales_order_items_valid_quantities_and_amounts"
+  )
+  @@map("sales_order_items")
+}
+
+// ==========================================
+// PAYMENT MANAGEMENT
+// ==========================================
+
+model Payment {
+  id                 Uuid          @id @onCreate(uuid())
+  shopId             Uuid
+  salesOrderId       Uuid?
+  purchaseOrderId    Uuid?
+  amount             Decimal
+  paymentMethod      PaymentMethod
+  status             PaymentStatus  @default(PENDING)
+  transactionReference String?
+  createdAt          DateTime      @default(now())
+
+  shop          Shop          @relation(fields: [shopId], references: [id])
+  salesOrder    SalesOrder?   @relation(fields: [salesOrderId, shopId], references: [id, shopId])
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId, shopId], references: [id, shopId])
+
+  @@index([shopId, createdAt])
+  @@check(
+    expression: sql`("salesOrderId" IS NULL) <> ("purchaseOrderId" IS NULL)`,
+    name: "payments_exactly_one_order"
+  )
+  @@check(
+    expression: sql`"amount" > 0`,
+    name: "payments_positive_amount"
+  )
+  @@map("payments")
 }

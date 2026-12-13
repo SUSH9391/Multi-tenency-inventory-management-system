@@ -8,6 +8,9 @@ export default definePrismaConfig({
       path: "./src/prisma/contract.prisma",
       requiredCapabilities: [...postgres18, ...postgresDriver],
     },
+    migrations: {
+      dir: "./src/prisma/migrations",
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },

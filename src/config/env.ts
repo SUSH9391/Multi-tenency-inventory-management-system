@@ -6,7 +6,7 @@ export const config = {
     databaseUrl: process.env.DATABASE_URL || "development_database_url",
     corsOrigin: process.env.CORS_ORIGIN || "http://localhost:3000",
     jwtSecret:process.env.JWT_SECRET || "default_secret_key",
-    jetExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
     refreshTokenExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "30d",
     uploadsDir: process.env.UPLOADS_DIR || "uploads",
     appDeepLinkBase: process.env.APP_DEEP_LINK_BASE || "myapp://reset-password",
